@@ -177,7 +177,10 @@ gxps_color_sc_rgb_parse (const gchar *color_str,
         }
 
         for (i = start; i < len; i++) {
-                if (!gxps_value_get_double (tokens[i], &c[i])) {
+                /* RGB components are always stored in c[1..3],
+                 * tokens[start..len - 1] are the RGB values.
+                 */
+                if (!gxps_value_get_double (tokens[i], &c[i + 1 - start])) {
                         g_strfreev (tokens);
 
                         return FALSE;
