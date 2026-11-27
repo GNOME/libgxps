@@ -592,7 +592,7 @@ gxps_points_parse (const gchar *points,
         if (*n_points == 0)
                 return FALSE;
 
-        *coords = g_malloc (*n_points * 2 * sizeof (gdouble));
+        *coords = g_malloc_n (*n_points, 2 * sizeof (gdouble));
 
         for (i = 0; items[i] != NULL; i++) {
                 gdouble x, y;
