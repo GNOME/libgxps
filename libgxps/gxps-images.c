@@ -1292,6 +1292,11 @@ gxps_images_guess_content_type (GXPSArchive *zip,
 		return NULL;
 
 	bytes_read = g_input_stream_read (stream, buffer, 1024, NULL, NULL);
+	if (bytes_read < 0) {
+		g_object_unref (stream);
+		return NULL;
+	}
+
 	mime_type = g_content_type_guess (NULL, buffer, bytes_read, NULL);
 	g_object_unref (stream);
 
