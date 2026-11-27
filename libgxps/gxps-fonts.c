@@ -261,6 +261,7 @@ gxps_fonts_new_font_face (GXPSArchive *zip,
 			     cairo_status_to_string (cairo_font_face_status (font_face)));
 		cairo_font_face_destroy (font_face);
 		FT_Done_Face (face);
+		g_free (font_data);
 
 		return NULL;
 	}
