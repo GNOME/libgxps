@@ -137,6 +137,15 @@ fixed_doc_start_element (GMarkupParseContext  *context,
 		gchar  *source = NULL;
 		gdouble width = -1, height = -1;
 
+		if (data->page) {
+			/* Nested PageContent is not allowed */
+			gxps_parse_error (context,
+					  data->doc->priv->source,
+					  G_MARKUP_ERROR_UNKNOWN_ELEMENT,
+					  element_name, NULL, NULL, error);
+			return;
+		}
+
 		for (i = 0; names[i]; i++) {
 			if (strcmp (names[i], "Source") == 0) {
 				source = gxps_resolve_relative_path (data->doc->priv->source,
