@@ -140,7 +140,7 @@ gxps_converter_image_converter_end_page (GXPSConverter *converter)
         }
 
         for (y = 0; y < height; y++)
-                gxps_image_writer_write (image_converter->writer, data + y * stride);
+                gxps_image_writer_write (image_converter->writer, data + (gsize)y * stride);
 
         gxps_image_writer_finish (image_converter->writer);
         fclose (fd);
