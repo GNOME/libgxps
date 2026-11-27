@@ -466,7 +466,7 @@ _jpeg_read_exif_resolution (jpeg_saved_marker_ptr marker,
         JOCTET *end;
         guint ifd_length;
         guint i;
-        guint res_type;
+        guint res_type = 0;
         gdouble x_res = 0;
         gdouble y_res = 0;
 
