@@ -380,7 +380,9 @@ gxps_archive_open (GXPSArchive *archive,
         stream->is_interleaved = first_piece_path != NULL;
 
         while (gxps_zip_archive_iter_next (stream->zip, &stream->entry)) {
-                if (g_ascii_strcasecmp (path, archive_entry_pathname (stream->entry)) == 0)
+                const gchar *entry_path = archive_entry_pathname (stream->entry);
+
+                if (entry_path != NULL && g_ascii_strcasecmp (path, entry_path) == 0)
                         break;
                 archive_read_data_skip (stream->zip->archive);
         }
@@ -468,7 +470,9 @@ gxps_archive_read_entry (GXPSArchive *archive,
 static gboolean
 gxps_archive_input_stream_is_last_piece (GXPSArchiveInputStream *stream)
 {
-        return g_str_has_suffix (archive_entry_pathname (stream->entry), ".last.piece");
+        const gchar *entry_path = archive_entry_pathname (stream->entry);
+
+        return entry_path != NULL && g_str_has_suffix (entry_path, ".last.piece");
 }
 
 static void
@@ -489,8 +493,10 @@ gxps_archive_input_stream_next_piece (GXPSArchiveInputStream *stream)
         g_free (dirname);
 
         while (gxps_zip_archive_iter_next (stream->zip, &stream->entry)) {
-                if (g_str_has_prefix (archive_entry_pathname (stream->entry), prefix)) {
-                        const gchar *suffix = archive_entry_pathname (stream->entry) + strlen (prefix);
+                const gchar *entry_path = archive_entry_pathname (stream->entry);
+
+                if (entry_path != NULL && g_str_has_prefix (entry_path, prefix)) {
+                        const gchar *suffix = entry_path + strlen (prefix);
 
                         if (g_ascii_strcasecmp (suffix, ".piece") == 0 ||
                             g_ascii_strcasecmp (suffix, ".last.piece") == 0)
