@@ -400,7 +400,7 @@ gxps_archive_read_entry (GXPSArchive *archive,
 			 GError     **error)
 {
 	GInputStream *stream;
-	gssize        entry_size;
+	gint64        entry_size;
 	gboolean      retval;
 
 	stream = gxps_archive_open (archive, path);
@@ -454,7 +454,16 @@ gxps_archive_read_entry (GXPSArchive *archive,
 		return TRUE;
 	}
 
-	*buffer = g_malloc (entry_size);
+	*buffer = entry_size <= G_MAXSIZE ? g_try_malloc (entry_size) : NULL;
+	if (*buffer == NULL) {
+		g_set_error (error,
+			     G_IO_ERROR,
+			     G_IO_ERROR_INVALID_DATA,
+			     "Not enough memory to read the entry '%s' from archive", path);
+		g_object_unref (stream);
+		return FALSE;
+	}
+
 	retval = g_input_stream_read_all (stream,
 					  *buffer, entry_size,
 					  bytes_read, NULL,
