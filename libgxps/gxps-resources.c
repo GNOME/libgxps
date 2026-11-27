@@ -329,7 +329,6 @@ typedef struct
 {
 	GXPSResources *resources;
 	gchar *source;
-	gboolean remote;
 } GXPSResourceContext;
 
 static GXPSResourceContext *
@@ -413,6 +412,31 @@ static GMarkupParser remote_resource_parser = {
 };
 
 static void
+remote_resource_dict_children_start_element (GMarkupParseContext  *context,
+					     const gchar          *element_name,
+					     const gchar         **names,
+					     const gchar         **values,
+					     gpointer              user_data,
+					     GError              **error)
+{
+	GXPSResourceContext *rcontext = (GXPSResourceContext *)user_data;
+
+	/* A ResourceDictionary with a Source attribute must be empty */
+	gxps_parse_error (context,
+			  rcontext->source,
+			  G_MARKUP_ERROR_UNKNOWN_ELEMENT,
+			  element_name, NULL, NULL, error);
+}
+
+static GMarkupParser remote_resource_dict_children_parser = {
+	remote_resource_dict_children_start_element,
+	NULL,
+	NULL,
+	NULL,
+	NULL
+};
+
+static void
 resources_start_element (GMarkupParseContext  *context,
 			 const gchar          *element_name,
 			 const gchar         **names,
@@ -430,8 +454,7 @@ resources_start_element (GMarkupParseContext  *context,
 				source = values[i];
 		}
 
-		rcontext->remote = source != NULL;
-		if (rcontext->remote) {
+		if (source != NULL) {
 			GInputStream *stream;
 			gchar *abs_source;
 			GMarkupParseContext *parse_ctx;
@@ -451,10 +474,19 @@ resources_start_element (GMarkupParseContext  *context,
 
 			parse_ctx = g_markup_parse_context_new (&remote_resource_parser,
 								0, rcontext, NULL);
-			gxps_parse_stream (parse_ctx, stream, error);
+			if (!gxps_parse_stream (parse_ctx, stream, error)) {
+				g_object_unref (stream);
+				g_markup_parse_context_free (parse_ctx);
+				g_free (abs_source);
+				return;
+			}
 			g_object_unref (stream);
 			g_markup_parse_context_free (parse_ctx);
 			g_free (abs_source);
+
+			g_markup_parse_context_push (context,
+						     &remote_resource_dict_children_parser,
+						     rcontext);
 		} else {
 			push_resource_dict_context (context, rcontext);
 		}
@@ -475,11 +507,14 @@ resources_end_element (GMarkupParseContext  *context,
 	GXPSResourceContext *rcontext = (GXPSResourceContext *)user_data;
 
 	if (strcmp (element_name, "ResourceDictionary") == 0) {
-		if (!rcontext->remote) {
-			pop_resource_dict_context (context);
-		} else {
-			rcontext->remote = FALSE;
-		}
+		gpointer popped = g_markup_parse_context_pop (context);
+
+		/* Remote resource dictionaries push the children parser
+		 * with the resource context itself as user data, there's
+		 * no dictionary context to free in that case.
+		 */
+		if (popped != rcontext)
+			gxps_resource_dict_context_free (popped);
 	}
 }
 
