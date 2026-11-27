@@ -130,20 +130,21 @@ gxps_png_writer_image_writer_init (GXPSImageWriter *image_writer,
         png_writer->info_ptr = png_create_info_struct (png_writer->png_ptr);
         if (!png_writer->info_ptr) {
                 g_printerr ("Error initializing png writer: png_create_info_struct failed\n");
+                png_destroy_write_struct (&png_writer->png_ptr, NULL);
                 return FALSE;
         }
 
+        /* The setjmp has to be done before the libpng calls it guards,
+         * png_error() longjmps to the most recently saved buffer.
+         */
         if (setjmp (png_jmpbuf (png_writer->png_ptr))) {
-                g_printerr ("Error initializing png writer: png_jmpbuf failed\n");
+                g_printerr ("Error initializing png writer: error writing PNG header\n");
+                png_destroy_write_struct (&png_writer->png_ptr, &png_writer->info_ptr);
                 return FALSE;
         }
 
         /* write header */
         png_init_io (png_writer->png_ptr, fd);
-        if (setjmp (png_jmpbuf (png_writer->png_ptr))) {
-                g_printerr ("Error initializing png writer: error writing PNG header\n");
-                return FALSE;
-        }
 
         png_set_compression_level (png_writer->png_ptr, Z_BEST_COMPRESSION);
 
@@ -159,10 +160,6 @@ gxps_png_writer_image_writer_init (GXPSImageWriter *image_writer,
                       PNG_RESOLUTION_METER);
 
         png_write_info (png_writer->png_ptr, png_writer->info_ptr);
-        if (setjmp (png_jmpbuf (png_writer->png_ptr))) {
-                g_printerr ("Error initializing png writer: error writing png info bytes\n");
-                return FALSE;
-        }
 
         switch (png_writer->format) {
         case GXPS_PNG_FORMAT_RGB:
@@ -185,11 +182,12 @@ gxps_png_writer_image_writer_write (GXPSImageWriter *image_writer,
 {
         GXPSPngWriter *png_writer = GXPS_PNG_WRITER (image_writer);
 
-        png_write_rows (png_writer->png_ptr, &row, 1);
         if (setjmp (png_jmpbuf (png_writer->png_ptr))) {
                 g_printerr ("Error writing png: error during png row write\n");
                 return FALSE;
         }
+
+        png_write_rows (png_writer->png_ptr, &row, 1);
 
         return TRUE;
 }
@@ -199,11 +197,13 @@ gxps_png_writer_image_writer_finish (GXPSImageWriter *image_writer)
 {
         GXPSPngWriter *png_writer = GXPS_PNG_WRITER (image_writer);
 
-        png_write_end (png_writer->png_ptr, png_writer->info_ptr);
         if (setjmp (png_jmpbuf (png_writer->png_ptr))) {
                 g_printerr ("Error finishing png: error during end of write\n");
+                png_destroy_write_struct (&png_writer->png_ptr, &png_writer->info_ptr);
                 return FALSE;
         }
+
+        png_write_end (png_writer->png_ptr, png_writer->info_ptr);
 
         png_destroy_write_struct (&png_writer->png_ptr, &png_writer->info_ptr);
 
