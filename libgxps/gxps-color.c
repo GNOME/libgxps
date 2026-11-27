@@ -171,6 +171,9 @@ gxps_color_new_for_icc_profile (cmsHPROFILE profile,
                                         get_s_rgb_profile (),
                                         TYPE_RGB_DBL,
                                         INTENT_PERCEPTUAL, 0);
+        if (!transform)
+                return FALSE;
+
         cmsDoTransform (transform, cmyk, rgb, 1);
         cmsDeleteTransform (transform);
 
