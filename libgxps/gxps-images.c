@@ -64,7 +64,16 @@ _read_png (png_structp png_ptr,
 	GInputStream *stream;
 
 	stream = png_get_io_ptr (png_ptr);
-	g_input_stream_read (stream, data, len, NULL, NULL);
+	while (len > 0) {
+		gssize bytes_read;
+
+		bytes_read = g_input_stream_read (stream, data, len, NULL, NULL);
+		if (bytes_read <= 0)
+			png_error (png_ptr, "Read error or truncated data");
+
+		data += bytes_read;
+		len -= bytes_read;
+	}
 }
 
 static void
