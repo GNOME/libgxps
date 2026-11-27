@@ -557,7 +557,7 @@ gxps_images_create_from_jpeg (GXPSArchive *zip,
 	struct jpeg_error_mgr         error_mgr;
 	struct jpeg_decompress_struct cinfo;
 	struct _jpeg_src_mgr          src;
-	GXPSImage                    *image;
+	GXPSImage * volatile          image = NULL;
 	guchar                       *data;
 	gint                          stride;
 	JSAMPARRAY                    lines;
@@ -601,6 +601,7 @@ gxps_images_create_from_jpeg (GXPSArchive *zip,
 			     "Error loading JPEG image %s",
 			     image_uri);
 		jpeg_destroy_decompress (&cinfo);
+		gxps_image_free (image);
 		g_object_unref (stream);
 		return NULL;
 	}
