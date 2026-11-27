@@ -778,6 +778,16 @@ path_geometry_start_element (GMarkupParseContext  *context,
                         return;
                 }
 
+                if (n_points % 3 != 0) {
+                        g_free (points);
+                        gxps_parse_error (context,
+                                          path->ctx->page->priv->source,
+                                          G_MARKUP_ERROR_INVALID_CONTENT,
+                                          element_name, "Points",
+                                          points_str, error);
+                        return;
+                }
+
                 for (j = 0; j < n_points * 2; j += 6) {
                         GXPS_DEBUG (g_message ("curve_to (%f, %f, %f, %f, %f, %f)",
                                                points[j], points[j + 1],
@@ -830,6 +840,16 @@ path_geometry_start_element (GMarkupParseContext  *context,
                                           path->ctx->page->priv->source,
                                           G_MARKUP_ERROR_INVALID_CONTENT,
                                           "PolyQuadraticBezierSegment", "Points",
+                                          points_str, error);
+                        return;
+                }
+
+                if (n_points % 2 != 0) {
+                        g_free (points);
+                        gxps_parse_error (context,
+                                          path->ctx->page->priv->source,
+                                          G_MARKUP_ERROR_INVALID_CONTENT,
+                                          element_name, "Points",
                                           points_str, error);
                         return;
                 }
