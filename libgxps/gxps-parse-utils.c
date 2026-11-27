@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
+#include <math.h>
 #include <glib.h>
 
 #include "gxps-parse-utils.h"
@@ -273,7 +274,7 @@ gxps_value_get_double (const gchar *value,
 
         errno = 0;
         result = g_ascii_strtod (value, &endptr);
-        if (errno || endptr == value)
+        if (errno || endptr == value || !isfinite (result))
                 return FALSE;
 
         *double_value = result;

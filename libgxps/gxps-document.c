@@ -169,8 +169,8 @@ fixed_doc_start_element (GMarkupParseContext  *context,
 
 		data->page = page_new ();
 		data->page->source = source;
-		data->page->width = width;
-		data->page->height = height;
+		data->page->width = (gint)CLAMP (width, -1, G_MAXINT);
+		data->page->height = (gint)CLAMP (height, -1, G_MAXINT);
 	} else if (strcmp (element_name, "LinkTarget") == 0) {
 		if (!data->page) {
 			/* TODO: error */
