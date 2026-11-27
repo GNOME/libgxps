@@ -414,7 +414,7 @@ gxps_archive_read_entry (GXPSArchive *archive,
 	if (entry_size <= 0) {
 		gssize bytes;
 		guchar buf[BUFFER_SIZE];
-		guint  buffer_size = BUFFER_SIZE * 4;
+		gsize  buffer_size = BUFFER_SIZE * 4;
 
 		/* In some cases, I don't know why, archive_entry_size() returns 0,
 		 * but the entry can be read, so let's try here.
