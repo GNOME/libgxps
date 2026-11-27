@@ -234,17 +234,19 @@ outline_start_element (GMarkupParseContext  *context,
 					break;
 				}
 			}
-			g_assert (level == 1 || (level > 1 && node->parent != NULL));
 		} else if (ctx->level == level) {
 			/* Same level, parent must be the same as the previous node */
 			node->parent = (ctx->prevs) ? ((OutlineNode *)ctx->prevs->data)->parent : NULL;
 			ctx->prevs = g_list_delete_link (ctx->prevs, ctx->prevs);
 		}
 
-		if (level == 1) {
+		if (node->parent == NULL) {
+			/* Level 1 entry, or an inconsistent level without
+			 * a matching parent, treat it as a top level entry
+			 */
+			node->level = level = 1;
 			ctx->outline = g_list_prepend (ctx->outline, node);
                 } else {
-                        g_assert (node->parent != NULL);
 			node->parent->children = g_list_prepend (node->parent->children, node);
                 }
 
